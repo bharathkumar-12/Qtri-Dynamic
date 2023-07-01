@@ -44,7 +44,7 @@ footer {
 }
 .tile {
   position: relative;
-  height: 340px;
+  height: 100%;
   /* width: calc(25% - 20px); */
   /* padding: 6px; */
   border-radius: 8px;
@@ -126,6 +126,10 @@ footer {
   cursor: pointer;
   -webkit-transition: 0.2s all;
   overflow: hidden;
+<<<<<<< HEAD
+=======
+
+>>>>>>> 266a53f077b904f62c9d2a1aa9bf9c77c5a724a4
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
