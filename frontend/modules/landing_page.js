@@ -56,7 +56,7 @@ function addCityToDOM(id, city, description, image) {
   cityImage.alt = city;
 
   const adventuresLink = document.createElement('a');
-  adventuresLink.href = `http://52.66.126.251:8082/adventures/?city=${id}`;
+  adventuresLink.href = `pages/adventures/?city=${id}`;
   adventuresLink.id = id;
   // Append the content to the city card
  
@@ -66,7 +66,6 @@ function addCityToDOM(id, city, description, image) {
   card.appendChild(cityName);
   // Set the city ID as a data attribute on the city card
   card.dataset.cityId = id;
-
   // Append the city card to the container element
   data.appendChild(card);
 }

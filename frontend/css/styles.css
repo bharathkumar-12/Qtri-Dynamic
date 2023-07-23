@@ -51,7 +51,6 @@ footer {
   cursor: pointer;
   -webkit-transition: 0.2s all;
   overflow: hidden;
-
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -59,7 +58,7 @@ footer {
 }
 .tile img {
   width: 100%;
-  height: 100%;
+  height: 50%;
   border-radius: 8px;
   -webkit-transition: 0.2s all;
   /* -webkit-filter: brightness(70%); */
@@ -116,20 +115,13 @@ footer {
 /* activity page css */
 
 .activity-card {
-  color: #000;
+  color: rgb(7, 7, 7);
   position: relative;
   height: 350px;
-  width: calc(25% - 20px);
-  /* margin: 6px; */
   border: 1px solid #ddd;
   border-radius: 8px;
   cursor: pointer;
-  -webkit-transition: 0.2s all;
-  overflow: hidden;
-<<<<<<< HEAD
-=======
-
->>>>>>> 266a53f077b904f62c9d2a1aa9bf9c77c5a724a4
+  -webkit-transition: 0.4s all;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -137,10 +129,11 @@ footer {
 }
 .activity-card img {
   width: 100%;
-  height: 500px;
+  height: 230px;
   border-radius: 8px;
   -webkit-transition: 0.2s all;
   -webkit-filter: brightness(70%);
+  overflow: hidden;
 }
 .activity-card img:hover {
   -webkit-filter: brightness(50%);

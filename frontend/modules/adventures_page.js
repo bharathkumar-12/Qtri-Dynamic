@@ -3,12 +3,14 @@ import config from "../conf/index.js";
 function getCityFromURL(search) {
   // TODO: MODULE_ADVENTURES
   // 1. Extract the city id from the URL's Query Param and return it
-
   const urlParams = new URLSearchParams(search);
   let city = urlParams.get("city");
+  console.log(city);
+
   return city;
 }
 const search = window.location.search;
+console.log("Serarch", search);
 const city = getCityFromURL(search);
 let adventure = null;
 //Implementation of fetch call with a paramterized input based on city
@@ -28,7 +30,7 @@ async function fetchAdventures(city) {
 fetchAdventures(city)
   .then((adventures) => {
     addAdventureToDOM(adventures);
-    console.log(adventures)
+    console.log(adventures);
   })
   .catch((error) => {
     console.error("Error fetching adventures:", error);
@@ -67,7 +69,7 @@ function addAdventureToDOM(adventures) {
     name.textContent = adventure.name;
 
     const costPerHead = document.createElement("p");
-    costPerHead.textContent = `Cost per head: ${adventure.costPerHead}`;
+    costPerHead.textContent = `Cost per head: ${adventure.costPerHead} INR`;
 
     const duration = document.createElement("p");
     duration.textContent = `Duration: ${adventure.duration}`;
@@ -92,12 +94,36 @@ function addAdventureToDOM(adventures) {
 function filterByDuration(list, low, high) {
   // TODO: MODULE_FILTERS
   // 1. Filter adventures based on Duration and return filtered list
+  if (!low && !high) {
+    return list;
+  }
+
+  return list.filter((item) => {
+    const duration = item.duration;
+
+    if (low && high) {
+      return duration >= low && duration <= high;
+    } else if (low) {
+      return duration >= low;
+    } else if (high) {
+      return duration <= high;
+    }
+
+    return false;
+  });
 }
 
 //Implementation of filtering by category which takes in a list of adventures, list of categories to be filtered upon and returns a filtered list of adventures.
 function filterByCategory(list, categoryList) {
   // TODO: MODULE_FILTERS
   // 1. Filter adventures based on their Category and return filtered list
+  if (!categoryList || categoryList.length === 0) {
+    return list;
+  }
+
+  return list.filter((item) => {
+    return categoryList.includes(item.category);
+  });
 }
 
 // filters object looks like this filters = { duration: "", category: [] };
@@ -112,15 +138,39 @@ function filterFunction(list, filters) {
   // 1. Handle the 3 cases detailed in the comments above and return the filtered list of adventures
   // 2. Depending on which filters are needed, invoke the filterByDuration() and/or filterByCategory() methods
 
-  // Place holder for functionality to work in the Stubs
-  return list;
+  let filteredList = [];
+  if (filters["duration"].length > 0 && filters["category"].length > 0) {
+    let choice = filters["duration"].split("_");
+    filteredList = filterByDuration(
+      list,
+      parseInt(choice[0]),
+      parseInt(choice[1])
+    );
+    filteredList = filterByCategory(filteredList, filters["category"]);
+  } else if (filters["duration"].length > 0) {
+    let choice = filters["duration"].split("_");
+    filteredList = filterByDuration(
+      list,
+      parseInt(choice[0]),
+      parseInt(choice[1])
+    );
+  } else if (filters["category"].length > 0) {
+    filteredList = filterByCategory(filteredList, filters["category"]);
+  } else {
+    filteredList = list;
+  }
+
+  
+  return filteredList;
 }
 
 //Implementation of localStorage API to save filters to local storage. This should get called everytime an onChange() happens in either of filter dropdowns
 function saveFiltersToLocalStorage(filters) {
   // TODO: MODULE_FILTERS
   // 1. Store the filters as a String to localStorage
-
+  const filtersJSON = JSON.stringify(filters);
+  // Store the filters as a string in local storage with a unique key
+  localStorage.setItem("filters", filtersJSON);
   return true;
 }
 
@@ -128,9 +178,9 @@ function saveFiltersToLocalStorage(filters) {
 function getFiltersFromLocalStorage() {
   // TODO: MODULE_FILTERS
   // 1. Get the filters from localStorage and return String read as an object
-
-  // Place holder for functionality to work in the Stubs
-  return null;
+  const filtersJSON = localStorage.getItem("filters");
+  // Parse the JSON string back into an object or return an empty object if not found
+  return JSON.parse(filtersJSON)
 }
 
 //Implementation of DOM manipulation to add the following filters to DOM :
@@ -138,9 +188,15 @@ function getFiltersFromLocalStorage() {
 // 2. Update the category pills on the DOM
 
 function generateFilterPillsAndUpdateDOM(filters) {
-  // TODO: MODULE_FILTERS
-  // 1. Use the filters given as input, update the Duration Filter value and Generate Category Pills
+  document.getElementById('duration-select').value = filters.duration;
+  filters['category'].forEach((key) =>{
+    let ele = document.createElement('div');
+    ele.classname = "category-filter";
+    ele.innerHTML = `<div>${key}</div>`;
+    document.getElementById("category-list").appendChild(ele);
+  })
 }
+
 export {
   getCityFromURL,
   fetchAdventures,

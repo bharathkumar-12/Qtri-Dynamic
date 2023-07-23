@@ -76,6 +76,8 @@
                             Clear
                         </div>
                     </div>
+
+
                 </div>
                 <!-- Section to display all selected categories  -->
                 <div class="mt-2" id="category-section">
@@ -129,7 +131,6 @@
 
             //Fetches the adventures for the particular city
             adventures = await fetchAdventures(city);
-
             //Applies filters on the adventures list
             let filteredAdventures = filterFunction(adventures, filters);
 
@@ -143,10 +144,16 @@
 
         //executed when onChange() is triggered on duration filter dropdown
         function selectDuration(event) {
+            document.getElementById('data').textContent = '';
+            filters['duration'] = event.target.value;
+            let filteredAdventures = filterFunction(adventures,filters);
+            addAdventureToDOM(filteredAdventures);
+            saveFiltersToLocalStorage(filters)
             // TODO: MODULE_FILTERS
             // 1. Change the DOM to show the selected duration filter. Use the provided input event
             // 2. Invoke saveFiltersToLocalStorage here
-
+            console.log("duration-called")
+             
         }
 
         //executed when clear button is clicked on duration filter dropdown
@@ -154,19 +161,23 @@
             // TODO: MODULE_FILTERS
             // 1. Change the DOM to clear the Duration filter. Refer clearCategory() below
             // 2. Invoke saveFiltersToLocalStorage here
-
+              document.getElementById('duration-select').selectedindex = 0;
+              document.getElementById('data').textContent = '';
+              filters['duration'] = "";
+              let filteredAdventures = filterFunction(adventures, filters);
+              addAdventureToDOM(filteredAdventures)
+              saveFiltersToLocalStorage(filters)
         }
 
 
 
         //executed when onChange() is triggered on category filter dropdown
         function selectCategory(event) {
+            console.log("event value",event.target.value)
             document.getElementById("data").textContent = "";
             document.getElementById("category-list").textContent = "";
-
             let category = event.target.value;
             document.getElementById("category-select").selectedIndex = 0;
-
             filters["category"].push(category);
             filters["category"] = filters["category"].filter(onlyUnique);
 
