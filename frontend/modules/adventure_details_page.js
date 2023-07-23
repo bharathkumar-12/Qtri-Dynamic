@@ -1,50 +1,172 @@
 import config from "../conf/index.js";
-
+let adventureId;
 //Implementation to extract adventure ID from query params
+const search = window.location.search;
 function getAdventureIdFromURL(search) {
   // TODO: MODULE_ADVENTURE_DETAILS
   // 1. Get the Adventure Id from the URL
+  // Check if the URL contains the search string parameter
+  const urlParams = new URLSearchParams(search);
+  const adventureId = urlParams.get("adventure");
+  // Check if adventureId exists and is a non-empty string
+  if (
+    adventureId &&
+    typeof adventureId === "string" &&
+    adventureId.trim() !== ""
+  ) {
+    return adventureId.trim();
+  }
 
-
-  // Place holder for functionality to work in the Stubs
+  // If the adventure ID is not found in the URL or is invalid, you can handle the error accordingly.
+  // For simplicity, we'll return null to indicate an error in this example.
   return null;
 }
+
 //Implementation of fetch call with a paramterized input based on adventure ID
 async function fetchAdventureDetails(adventureId) {
+  console.log(adventureId);
   // TODO: MODULE_ADVENTURE_DETAILS
-  // 1. Fetch the details of the adventure by making an API call
 
+  try {
+    const response = await fetch(
+      `${config.backendEndpoint}/adventures/detail?adventure=${adventureId}`
+    );
 
-  // Place holder for functionality to work in the Stubs
-  return null;
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status} ${response.statusText}`);
+    }
+
+    const jsonData = await response.json();
+
+    // Check if the response contains the necessary fields
+
+    console.log(jsonData);
+    return jsonData;
+  } catch (error) {
+    // Handle exceptions
+
+    // You can return a specific value to indicate the error, or re-throw the error to let the caller handle it.
+    // For simplicity, we'll return null to indicate an error in this example.
+    return null;
+  }
 }
 
 //Implementation of DOM manipulation to add adventure details to DOM
 function addAdventureDetailsToDOM(adventure) {
   // TODO: MODULE_ADVENTURE_DETAILS
   // 1. Add the details of the adventure to the HTML DOM
+  const adventureNameElement = document.getElementById("adventure-name");
+  const adventureSubtitleElement = document.getElementById("adventure-subtitle");
+  const photoGalleryElement = document.getElementById("photo-gallery");
+  const adventureContentElement = document.getElementById("adventure-content");
 
+  adventureNameElement.textContent = adventure.name;
+  adventureSubtitleElement.textContent = adventure.subtitle;
+  adventureContentElement.textContent = adventure.content;
+
+  // Clear the photo gallery before adding new images
+  photoGalleryElement.innerHTML = "";
+
+  // Insert images into the photo gallery using Bootstrap's carousel component
+  if (adventure.images && Array.isArray(adventure.images)) {
+    adventure.images.forEach((image, index) => {
+      const carouselItemDiv = document.createElement("div");
+      carouselItemDiv.classList.add("carousel-item");
+      if (index === 0) {
+        carouselItemDiv.classList.add("active");
+      }
+
+      const imageElement = document.createElement("img");
+      imageElement.classList.add("d-block", "w-100", "activity-card-image");
+      imageElement.setAttribute("src", image);
+      imageElement.setAttribute("alt", `Image ${index + 1}`);
+
+      carouselItemDiv.appendChild(imageElement);
+      photoGalleryElement.appendChild(carouselItemDiv);
+    });
+  }
 }
 
 //Implementation of bootstrap gallery component
 function addBootstrapPhotoGallery(images) {
   // TODO: MODULE_ADVENTURE_DETAILS
   // 1. Add the bootstrap carousel to show the Adventure images
+  const photoGalleryElement = document.getElementById("photo-gallery");
+  photoGalleryElement.innerHTML = ""; // Clear the photo gallery before adding new images
 
+  const carouselElement = document.createElement("div");
+  carouselElement.classList.add("carousel", "slide");
+  carouselElement.setAttribute("data-bs-ride", "carousel");
+
+  const carouselInner = document.createElement("div");
+  carouselInner.classList.add("carousel-inner");
+
+  images.forEach((image, index) => {
+    const carouselItemDiv = document.createElement("div");
+    carouselItemDiv.classList.add("carousel-item");
+    if (index === 0) {
+      carouselItemDiv.classList.add("active");
+    }
+
+    const imageElement = document.createElement("img");
+    imageElement.classList.add("d-block", "w-100", "activity-card-image");
+    imageElement.setAttribute("src", image);
+    imageElement.setAttribute("alt", `Image ${index + 1}`);
+
+    carouselItemDiv.appendChild(imageElement);
+    carouselInner.appendChild(carouselItemDiv);
+  });
+
+  carouselElement.appendChild(carouselInner);
+  photoGalleryElement.appendChild(carouselElement);
+
+  const prevButton = document.createElement("button");
+  prevButton.classList.add("carousel-control-prev");
+  prevButton.setAttribute("type", "button");
+  prevButton.setAttribute("data-bs-target", "#photo-gallery");
+  prevButton.setAttribute("data-bs-slide", "prev");
+
+  const prevIcon = document.createElement("span");
+  prevIcon.classList.add("carousel-control-prev-icon");
+  prevIcon.setAttribute("aria-hidden", "true");
+
+  const prevLabel = document.createElement("span");
+  prevLabel.classList.add("visually-hidden");
+  prevLabel.textContent = "Previous";
+
+  prevButton.appendChild(prevIcon);
+  prevButton.appendChild(prevLabel);
+  photoGalleryElement.appendChild(prevButton);
+
+  const nextButton = document.createElement("button");
+  nextButton.classList.add("carousel-control-next");
+  nextButton.setAttribute("type", "button");
+  nextButton.setAttribute("data-bs-target", "#photo-gallery");
+  nextButton.setAttribute("data-bs-slide", "next");
+
+  const nextIcon = document.createElement("span");
+  nextIcon.classList.add("carousel-control-next-icon");
+  nextIcon.setAttribute("aria-hidden", "true");
+
+  const nextLabel = document.createElement("span");
+  nextLabel.classList.add("visually-hidden");
+  nextLabel.textContent = "Next";
+
+  nextButton.appendChild(nextIcon);
+  nextButton.appendChild(nextLabel);
+  photoGalleryElement.appendChild(nextButton);
 }
 
 //Implementation of conditional rendering of DOM based on availability
 function conditionalRenderingOfReservationPanel(adventure) {
   // TODO: MODULE_RESERVATIONS
   // 1. If the adventure is already reserved, display the sold-out message.
-
 }
 
 //Implementation of reservation cost calculation based on persons
 function calculateReservationCostAndUpdateDOM(adventure, persons) {
   // TODO: MODULE_RESERVATIONS
   // 1. Calculate the cost based on number of persons and update the reservation-cost field
-
 }
 
 //Implementation of reservation form submission
@@ -58,7 +180,6 @@ function captureFormSubmit(adventure) {
 function showBannerIfAlreadyReserved(adventure) {
   // TODO: MODULE_RESERVATIONS
   // 1. If user has already reserved this adventure, show the reserved-banner, else don't
-
 }
 
 export {
