@@ -49,7 +49,8 @@ async function fetchAdventureDetails(adventureId) {
     // For simplicity, we'll return null to indicate an error in this example.
     return null;
   }
-}
+
+
 
 //Implementation of DOM manipulation to add adventure details to DOM
 function addAdventureDetailsToDOM(adventure) {
@@ -191,4 +192,4 @@ export {
   captureFormSubmit,
   calculateReservationCostAndUpdateDOM,
   showBannerIfAlreadyReserved,
-};
+}

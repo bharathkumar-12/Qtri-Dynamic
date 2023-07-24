@@ -51,6 +51,10 @@ footer {
   cursor: pointer;
   -webkit-transition: 0.2s all;
   overflow: hidden;
+<<<<<<< HEAD
+=======
+
+>>>>>>> fd7af8b4a3181ef2a4513d2bcd7834cac44efcea
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
