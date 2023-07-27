@@ -34,6 +34,7 @@ fetchAdventures(city)
   })
   .catch((error) => {
     console.error("Error fetching adventures:", error);
+    return null;
   });
 //Implementation of DOM manipulation to add adventures for the given city from list of adventures
 function addAdventureToDOM(adventures) {

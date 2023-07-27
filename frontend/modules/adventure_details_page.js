@@ -49,18 +49,21 @@ async function fetchAdventureDetails(adventureId) {
     // For simplicity, we'll return null to indicate an error in this example.
     return null;
   }
-
+}
 
 
 //Implementation of DOM manipulation to add adventure details to DOM
 function addAdventureDetailsToDOM(adventure) {
+  console.log(adventure)
   // TODO: MODULE_ADVENTURE_DETAILS
   // 1. Add the details of the adventure to the HTML DOM
   const adventureNameElement = document.getElementById("adventure-name");
   const adventureSubtitleElement = document.getElementById("adventure-subtitle");
   const photoGalleryElement = document.getElementById("photo-gallery");
   const adventureContentElement = document.getElementById("adventure-content");
+  // const reservationPersonCost = document.getElementById("reservation-person-cost")
 
+  // reservationPersonCost.textContent = adventure.costPerHead
   adventureNameElement.textContent = adventure.name;
   adventureSubtitleElement.textContent = adventure.subtitle;
   adventureContentElement.textContent = adventure.content;
@@ -162,12 +165,31 @@ function addBootstrapPhotoGallery(images) {
 function conditionalRenderingOfReservationPanel(adventure) {
   // TODO: MODULE_RESERVATIONS
   // 1. If the adventure is already reserved, display the sold-out message.
+  const isAvailable = adventure.available;
+  const costPerHead = adventure.costPerHead;
+  
+  const soldOutPanel = document.getElementById("reservation-panel-sold-out");
+  const availablePanel = document.getElementById("reservation-panel-available");
+  const costPerHeadElement = document.getElementById("reservation-person-cost");
+
+  if (isAvailable) {
+    soldOutPanel.style.display = "none"; // Hide the sold-out panel
+    availablePanel.style.display = "block"; // Show the available panel
+    costPerHeadElement.textContent = costPerHead; // Update the cost per head
+  } else {
+    soldOutPanel.style.display = "block"; // Show the sold-out panel
+    availablePanel.style.display = "none"; // Hide the available panel
+  }
 }
 
 //Implementation of reservation cost calculation based on persons
 function calculateReservationCostAndUpdateDOM(adventure, persons) {
   // TODO: MODULE_RESERVATIONS
   // 1. Calculate the cost based on number of persons and update the reservation-cost field
+  const costPerHead = adventure.costPerHead;
+  const totalCost = costPerHead * persons;
+  const reservationCostElement = document.getElementById("reservation-cost");
+  reservationCostElement.textContent = `${totalCost}`;
 }
 
 //Implementation of reservation form submission
@@ -175,10 +197,57 @@ function captureFormSubmit(adventure) {
   // TODO: MODULE_RESERVATIONS
   // 1. Capture the query details and make a POST API call using fetch() to make the reservation
   // 2. If the reservation is successful, show an alert with "Success!" and refresh the page. If the reservation fails, just show an alert with "Failed!".
+  // TODO: MODULE_RESERVATIONS
+  const reservationForm = document.getElementById('myForm');
+
+  reservationForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const formData = new FormData(myForm);
+    const name = formData.get('name');
+    const date = formData.get('date');
+    const person = formData.get('person');
+
+    const reservationData = {
+      name,
+      date,
+      person,
+      adventure: adventure.id, // Assuming adventure has an 'id' property
+    };
+
+    try { // Replace with your actual backend endpoint
+      const response = await fetch(`${config.backendEndpoint}/reservations/new`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(reservationData),
+      });
+
+      if (response.ok) {
+        // Reservation successful
+        alert('Success!');
+        window.location.reload(); // Refresh the page
+      } else {
+        // Reservation failed
+        alert('Failed!');
+      }
+    } catch (error) {
+      console.error('Error making reservation:', error);
+      alert('Failed! An error occurred while making the reservation.');
+    }
+  });
 }
 
 //Implementation of success banner after reservation
 function showBannerIfAlreadyReserved(adventure) {
+ 
+  const banner = document.getElementById("reserved-banner")
+  if(adventure.reserved == true){
+    banner.style.display = "block"
+  } else{
+    banner.style.display = "none"
+  }
   // TODO: MODULE_RESERVATIONS
   // 1. If user has already reserved this adventure, show the reserved-banner, else don't
 }
