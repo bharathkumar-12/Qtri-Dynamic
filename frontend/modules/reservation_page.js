@@ -1,39 +1,14 @@
-import config from '../conf/index.js';
-import { fetchWithResilience } from './api.js';
-
-function setStatusBanner(message, tone = 'warning') {
-  const banner = document.getElementById('status-banner');
-  if (!banner) return;
-  if (!message) {
-    banner.style.display = 'none';
-    return;
-  }
-  banner.textContent = message;
-  banner.className = `info-banner ${tone}`;
-  banner.style.display = 'flex';
-}
+import { DATA_MODE, getReservations } from './api.js';
+import { setStatusBanner } from './ui.js';
 
 //Implementation of fetch call to fetch all reservations
 async function fetchReservations() {
   // TODO: MODULE_RESERVATIONS
   // 1. Fetch Reservations by invoking the REST API and return them
-  const { data, fromCache, error } = await fetchWithResilience(
-    `${config.backendEndpoint}/reservations/`,
-    { cacheKey: 'reservations', fallback: [] },
-  );
-
-  if (error) {
-    setStatusBanner(
-      fromCache
-        ? 'Offline: showing cached reservations.'
-        : "Couldn't load reservations right now.",
-      'warning',
-    );
-  } else {
-    setStatusBanner(null);
+  if (DATA_MODE === 'local') {
+    setStatusBanner('Local data mode: backend disabled.', 'warning');
   }
-
-  return data;
+  return getReservations();
 
   // Place holder for functionality to work in the Stubs
 }
@@ -87,8 +62,13 @@ function addReservationToTable(reservations) {
           <td>${formatDate(item.date)}</td>
           <td>${item.price}</td>
           <td>${formatBookingTime(item.time)}</td>
-          <td><div id='${item.id}'><a href='../detail/?adventure=${item.adventure}'  class="btn ">
-          Visit now </a></div></td>
+          <td>
+            <div id='${item.id}'>
+              <a href='../detail/?adventure=${item.adventure}' class="reservation-visit-button">
+                Visit now
+              </a>
+            </div>
+          </td>
       `;
       tableBody.appendChild(row);
     });

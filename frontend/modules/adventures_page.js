@@ -1,39 +1,10 @@
-import config from '../conf/index.js';
-import { fetchWithResilience } from './api.js';
-
-function setStatusBanner(message, tone = 'warning') {
-  const banner = document.getElementById('status-banner');
-  if (!banner) return;
-  if (!message) {
-    banner.style.display = 'none';
-    return;
-  }
-  banner.textContent = message;
-  banner.className = `info-banner ${tone}`;
-  banner.style.display = 'flex';
-}
-
-function showSkeletons(count = 8) {
-  const container = document.getElementById('data');
-  if (!container) return;
-  container.innerHTML = '';
-  Array.from({ length: count }).forEach(() => {
-    const sk = document.createElement('div');
-    sk.className = 'card-skeleton col-sm-6 col-md-3 m-2';
-    sk.innerHTML = `
-      <div class="shimmer thumb"></div>
-      <div class="shimmer line"></div>
-      <div class="shimmer line short"></div>
-    `;
-    container.appendChild(sk);
-  });
-}
-
-function renderEmptyState(message) {
-  const container = document.getElementById('data');
-  if (!container) return;
-  container.innerHTML = `<div class="empty-card">${message}</div>`;
-}
+import { DATA_MODE, getAdventures } from './api.js';
+import {
+  setStatusBanner,
+  showCardSkeletons,
+  renderEmptyState,
+  createPill,
+} from './ui.js';
 
 //Implementation to extract city from query params
 function getCityFromURL(search) {
@@ -43,80 +14,80 @@ function getCityFromURL(search) {
   return urlParams.get('city');
 }
 
-let adventure = null;
 //Implementation of fetch call with a paramterized input based on city
 async function fetchAdventures(city) {
   // TODO: MODULE_ADVENTURES
   // 1. Fetch adventures using the Backend API and return the data
-  const url = `${config.backendEndpoint}/adventures?city=${city}`;
-  const { data, fromCache, error } = await fetchWithResilience(url, {
-    cacheKey: `adventures-${city}`,
-    fallback: [],
-  });
-
-  if (error) {
-    setStatusBanner(
-      fromCache
-        ? 'Offline: showing cached adventures.'
-        : "Couldn't reach the server. Try again.",
-      'warning',
-    );
-  } else {
-    setStatusBanner(null);
+  if (DATA_MODE === 'local') {
+    setStatusBanner('Local data mode: backend disabled.', 'warning');
   }
-
-  return data;
+  return getAdventures(city);
 }
 //Implementation of DOM manipulation to add adventures for the given city from list of adventures
 function addAdventureToDOM(adventures) {
   // TODO: MODULE_ADVENTURES
   // 1. Populate the Adventure Cards and insert those details into the DOM
   const adventureContainer = document.getElementById('data');
+  if (adventureContainer) {
+    adventureContainer.innerHTML = '';
+  }
   if (!adventures || adventures.length === 0) {
-    renderEmptyState('No adventures match your filters yet.');
+    renderEmptyState('data', 'No adventures match your filters yet.');
     return;
   }
   adventures.forEach((adventure) => {
     // Create a card container
     const card = document.createElement('div');
-    card.classList.add('activity-card');
-    card.classList.add('col-sm-6');
-    card.classList.add('col-md-3');
-    card.classList.add('m-2');
+    card.className = 'activity-card card-surface col-sm-6 col-md-3';
     // Create an anchor element for the link to adventure details
     const link = document.createElement('a');
     link.href = `detail/?adventure=${adventure.id}`;
     link.id = `${adventure.id}`;
-    // Create the category banner element
-    const categoryBanner = document.createElement('div');
-    categoryBanner.classList.add('category-banner');
-    categoryBanner.textContent = adventure.category;
+    // Create the category tag element
+    const categoryTag = document.createElement('div');
+    categoryTag.classList.add('card-tag');
+    categoryTag.textContent = adventure.category;
 
     // Create the image element
     const image = document.createElement('img');
     image.src = adventure.image;
     image.alt = adventure.name;
 
+    const media = document.createElement('div');
+    media.classList.add('card-media');
+    media.appendChild(image);
+
     // Create the adventure details elements
     const adventureDetails = document.createElement('div');
     adventureDetails.classList.add('adventure-details');
+    adventureDetails.classList.add('card-body');
 
-    const name = document.createElement('h6');
+    const row = document.createElement('div');
+    row.classList.add('card-row');
+
+    const name = document.createElement('div');
+    name.classList.add('card-title');
     name.textContent = adventure.name;
 
-    const costPerHead = document.createElement('p');
-    costPerHead.textContent = `Cost per head: ${adventure.costPerHead} INR`;
+    const costPerHead = document.createElement('div');
+    costPerHead.classList.add('card-meta');
+    costPerHead.textContent = `₹${adventure.costPerHead}`;
 
-    const duration = document.createElement('p');
-    duration.textContent = `Duration: ${adventure.duration}`;
+    const duration = document.createElement('div');
+    duration.classList.add('card-meta');
+    duration.textContent = `Duration: ${adventure.duration}h`;
+
+    const pill = createPill(adventure.category, 'accent');
 
     // Append elements to the card container
-    adventureDetails.appendChild(name);
-    adventureDetails.appendChild(costPerHead);
+    row.appendChild(name);
+    row.appendChild(costPerHead);
+    adventureDetails.appendChild(row);
     adventureDetails.appendChild(duration);
+    adventureDetails.appendChild(pill);
 
-    link.appendChild(categoryBanner);
-    link.appendChild(image);
+    link.appendChild(categoryTag);
+    link.appendChild(media);
     link.appendChild(adventureDetails);
 
     card.appendChild(link);
@@ -174,26 +145,21 @@ function filterFunction(list, filters) {
   // 1. Handle the 3 cases detailed in the comments above and return the filtered list of adventures
   // 2. Depending on which filters are needed, invoke the filterByDuration() and/or filterByCategory() methods
 
-  let filteredList = [];
-  if (filters['duration'].length > 0 && filters['category'].length > 0) {
+  let filteredList = list;
+
+  // Apply duration filter if present
+  if (filters['duration'] && filters['duration'].length > 0) {
     let choice = filters['duration'].split('_');
     filteredList = filterByDuration(
-      list,
+      filteredList,
       parseInt(choice[0]),
       parseInt(choice[1]),
     );
+  }
+
+  // Apply category filter if present
+  if (filters['category'] && filters['category'].length > 0) {
     filteredList = filterByCategory(filteredList, filters['category']);
-  } else if (filters['duration'].length > 0) {
-    let choice = filters['duration'].split('_');
-    filteredList = filterByDuration(
-      list,
-      parseInt(choice[0]),
-      parseInt(choice[1]),
-    );
-  } else if (filters['category'].length > 0) {
-    filteredList = filterByCategory(filteredList, filters['category']);
-  } else {
-    filteredList = list;
   }
 
   return filteredList;
@@ -222,13 +188,18 @@ function getFiltersFromLocalStorage() {
 // 1. Update duration filter with correct value
 // 2. Update the category pills on the DOM
 
-function generateFilterPillsAndUpdateDOM(filters) {
+function generateFilterPillsAndUpdateDOM(filters, onRemove = null) {
   document.getElementById('duration-select').value = filters.duration;
-  filters['category'].forEach((key) => {
-    let ele = document.createElement('div');
-    ele.className = 'category-filter';
-    ele.innerHTML = `<div>${key}</div>`;
-    document.getElementById('category-list').appendChild(ele);
+  const categoryList = document.getElementById('category-list');
+  if (!categoryList) return;
+  categoryList.textContent = '';
+  filters.category.forEach((category) => {
+    const pill = createPill(
+      category,
+      'accent',
+      onRemove ? () => onRemove(category) : null,
+    );
+    categoryList.appendChild(pill);
   });
 }
 
@@ -236,7 +207,7 @@ export {
   getCityFromURL,
   fetchAdventures,
   addAdventureToDOM,
-  showSkeletons,
+  showCardSkeletons,
   filterByDuration,
   filterByCategory,
   filterFunction,

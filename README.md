@@ -12,10 +12,11 @@ QTrip is a travel discovery SPA (vanilla JS + Bootstrap) refreshed with Microsof
 
 ## Resilience & offline behavior
 
-- All reads pass through a resilient fetch helper (`frontend/modules/api.js`) with:
-  - Timeout handling + graceful error messaging via inline status banners.
-  - LocalStorage cache (5-minute TTL) per endpoint.
-  - Fallback data where available for core flows (cities, adventures).
+- The app now runs in **backend-independent local mode** by default.
+- All data is served from `frontend/modules/api.js` using:
+  - Mock datasets (20 cities, 60 adventures)
+  - LocalStorage for reservations
+  - Inline status banner indicating local mode
 - Status UI:
   - Banner communicates connectivity issues and when cached/fallback data is shown.
   - Skeleton loaders render before data resolves; empty states render when no results.
@@ -31,9 +32,8 @@ QTrip is a travel discovery SPA (vanilla JS + Bootstrap) refreshed with Microsof
 
 ## Setup & run
 
-- Backend: `cd backend && pnpm install && pnpm start` (serves API at configured endpoint).
 - Frontend: serve `frontend/` statically (e.g., `npx serve frontend`) then open `index.html`.
-- Config: update `frontend/conf/index.js` `backendEndpoint` as needed.
+- Backend: optional. The app works without any backend.
 
 ## Deployment
 

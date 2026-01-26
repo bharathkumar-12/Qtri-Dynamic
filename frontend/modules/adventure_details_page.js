@@ -1,30 +1,12 @@
-import config from '../conf/index.js';
-import { fetchWithResilience } from './api.js';
-let adventureId;
-
-function setStatusBanner(message, tone = 'warning') {
-  const banner = document.getElementById('status-banner');
-  if (!banner) return;
-  if (!message) {
-    banner.style.display = 'none';
-    return;
-  }
-  banner.textContent = message;
-  banner.className = `info-banner ${tone}`;
-  banner.style.display = 'flex';
-}
+import { DATA_MODE, getAdventureDetail, createReservation } from './api.js';
+import { setStatusBanner, renderEmptyState, showCardSkeletons } from './ui.js';
 
 function showDetailSkeleton() {
-  const gallery = document.getElementById('photo-gallery');
-  if (gallery) {
-    gallery.innerHTML = `<div class="shimmer thumb"></div>`;
-  }
+  showCardSkeletons('photo-gallery', 1, 'col-12');
 }
 
 function renderError(message) {
-  const data = document.getElementById('data');
-  if (!data) return;
-  data.innerHTML = `<div class="empty-card">${message}</div>`;
+  renderEmptyState('data', message);
 }
 //Implementation to extract adventure ID from query params
 const search = window.location.search;
@@ -50,31 +32,15 @@ function getAdventureIdFromURL(search) {
 
 //Implementation of fetch call with a paramterized input based on adventure ID
 async function fetchAdventureDetails(adventureId) {
-  console.log(adventureId);
   // TODO: MODULE_ADVENTURE_DETAILS
-  const url = `${config.backendEndpoint}/adventures/detail?adventure=${adventureId}`;
-  const { data, fromCache, error } = await fetchWithResilience(url, {
-    cacheKey: `adventure-${adventureId}`,
-    fallback: null,
-  });
-
-  if (error) {
-    setStatusBanner(
-      fromCache
-        ? 'Offline: showing cached adventure.'
-        : "Couldn't load this adventure right now.",
-      'warning',
-    );
-  } else {
-    setStatusBanner(null);
+  if (DATA_MODE === 'local') {
+    setStatusBanner('Local data mode: backend disabled.', 'warning');
   }
-
-  return data;
+  return getAdventureDetail(adventureId);
 }
 
 //Implementation of DOM manipulation to add adventure details to DOM
 function addAdventureDetailsToDOM(adventure) {
-  console.log(adventure);
   // TODO: MODULE_ADVENTURE_DETAILS
   // 1. Add the details of the adventure to the HTML DOM
   if (!adventure) {
@@ -86,9 +52,7 @@ function addAdventureDetailsToDOM(adventure) {
     document.getElementById('adventure-subtitle');
   const photoGalleryElement = document.getElementById('photo-gallery');
   const adventureContentElement = document.getElementById('adventure-content');
-  // const reservationPersonCost = document.getElementById("reservation-person-cost")
 
-  // reservationPersonCost.textContent = adventure.costPerHead
   adventureNameElement.textContent = adventure.name;
   adventureSubtitleElement.textContent = adventure.subtitle;
   adventureContentElement.textContent = adventure.content;
@@ -228,7 +192,7 @@ function captureFormSubmit(adventure) {
   reservationForm.addEventListener('submit', async (event) => {
     event.preventDefault();
 
-    const formData = new FormData(myForm);
+    const formData = new FormData(reservationForm);
     const name = formData.get('name');
     const date = formData.get('date');
     const person = formData.get('person');
@@ -240,30 +204,12 @@ function captureFormSubmit(adventure) {
       adventure: adventure.id, // Assuming adventure has an 'id' property
     };
 
-    try {
-      // Replace with your actual backend endpoint
-      const response = await fetch(
-        `${config.backendEndpoint}/reservations/new`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(reservationData),
-        },
-      );
-
-      if (response.ok) {
-        // Reservation successful
-        alert('Success!');
-        window.location.reload(); // Refresh the page
-      } else {
-        // Reservation failed
-        alert('Failed!');
-      }
-    } catch (error) {
-      console.error('Error making reservation:', error);
-      alert('Failed! An error occurred while making the reservation.');
+    const result = await createReservation(reservationData);
+    if (result.ok) {
+      alert('Success!');
+      window.location.reload();
+    } else {
+      alert('Failed!');
     }
   });
 }
