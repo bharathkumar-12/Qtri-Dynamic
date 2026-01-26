@@ -14,31 +14,66 @@
   </head>
 
   <body class="app-shell">
-    <nav class="navbar navbar-expand-lg navbar-light ps-3">
-      <a class="navbar-brand" href="../../">QTrip</a>
-      <button
-        class="navbar-toggler"
-        type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#navbarNavDropdown"
-        aria-controls="navbarNavDropdown"
-        aria-expanded="false"
-        aria-label="Toggle navigation"
-      >
-        <span class="navbar-toggler-icon"></span>
-      </button>
+    <!-- Enhanced Header with Breadcrumb -->
+    <nav class="navbar navbar-expand-lg navbar-light">
+      <div class="container-fluid">
+        <a class="navbar-brand d-flex align-items-center" href="../../">
+          <svg class="brand-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span class="brand-name">QTrip</span>
+        </a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNavDropdown"
+          aria-controls="navbarNavDropdown"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
 
-      <div class="collapse navbar-collapse" id="navbarNavDropdown">
-        <ul class="navbar-nav d-flex justify-content-end w-100">
-          <li class="nav-item active">
-            <a class="nav-link" href="../../">Home</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="./reservations/">Reservations</a>
-          </li>
-        </ul>
+        <div class="collapse navbar-collapse" id="navbarNavDropdown">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../../">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                Home
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="./reservations/">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                Reservations
+              </a>
+            </li>
+          </ul>
+        </div>
       </div>
     </nav>
+    
+    <!-- Breadcrumb Navigation -->
+    <div class="breadcrumb-container">
+      <div class="container">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb-custom">
+            <li class="breadcrumb-item"><a href="../../">Home</a></li>
+            <li class="breadcrumb-item active" aria-current="page" id="breadcrumb-city">Adventures</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
 
     <main>
       <section class="section">
@@ -52,49 +87,97 @@
             </p>
           </div>
 
-          <div class="filter-bar mb-3">
-            <div class="filter-tile">
-              <span class="filter-label">Filters</span>
-            </div>
-            <div class="filter-tile">
-              <select
-                class="form-control"
-                name="duration"
-                id="duration-select"
-                onchange="selectDuration(event)"
-              >
-                <option disabled selected value="">
-                  Filter by Duration (Hours)
-                </option>
-                <option value="0-2">0-2 Hours</option>
-                <option value="2-6">2-6 Hours</option>
-                <option value="6-12">6-12 Hours</option>
-                <option value="12-99">12+ Hours</option>
-              </select>
-              <button class="btn btn-link" onclick="clearDuration(event)">
-                Clear
+          <!-- Modern Filter Panel -->
+          <div class="filter-panel mb-4">
+            <div class="filter-header" onclick="toggleFilterPanel()">
+              <div class="filter-header-left">
+                <svg class="filter-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="4" y1="6" x2="20" y2="6"></line>
+                  <line x1="4" y1="12" x2="20" y2="12"></line>
+                  <line x1="4" y1="18" x2="20" y2="18"></line>
+                  <circle cx="7" cy="6" r="2" fill="currentColor"></circle>
+                  <circle cx="17" cy="12" r="2" fill="currentColor"></circle>
+                  <circle cx="12" cy="18" r="2" fill="currentColor"></circle>
+                </svg>
+                <span class="filter-title">Filters</span>
+                <span id="filter-count-badge" class="filter-count-badge" style="display: none;">0</span>
+              </div>
+              <button class="btn-clear-all" id="clear-all-btn" onclick="clearAllFilters(event)" style="display: none;" title="Clear all filters">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                Clear All
               </button>
             </div>
-            <div class="filter-tile">
-              <select
-                class="form-control"
-                id="category-select"
-                onchange="selectCategory(event)"
-              >
-                <option disabled selected value="">Add Category</option>
-                <option value="Cycling">Cycling Routes</option>
-                <option value="Hillside">Hillside Getaways</option>
-                <option value="Beaches">Serene Beaches</option>
-                <option value="Party">Party Spots</option>
-              </select>
-              <button class="btn btn-link" onclick="clearCategory(event)">
-                Clear
-              </button>
-            </div>
-          </div>
 
-          <div class="mb-4" id="category-section">
-            <div class="d-flex flex-wrap gap-2" id="category-list"></div>
+            <div class="filter-content" id="filter-content">
+              <div class="filter-group">
+                <label class="filter-group-label" for="duration-select">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  Duration
+                </label>
+                <div class="filter-control-wrapper">
+                  <select
+                    class="filter-select"
+                    name="duration"
+                    id="duration-select"
+                    onchange="selectDuration(event)"
+                    aria-label="Filter adventures by duration"
+                  >
+                    <option disabled selected value="">Select duration range</option>
+                    <option value="0-2">Up to 2 hours</option>
+                    <option value="2-6">2-6 hours</option>
+                    <option value="6-12">6-12 hours</option>
+                    <option value="12-99">12+ hours</option>
+                  </select>
+                  <button class="btn-clear-filter" onclick="clearDuration(event)" id="clear-duration-btn" style="display: none;" aria-label="Clear duration filter">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="filter-group">
+                <label class="filter-group-label" for="category-select">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                  </svg>
+                  Categories
+                </label>
+                <div class="filter-control-wrapper">
+                  <select
+                    class="filter-select"
+                    id="category-select"
+                    onchange="selectCategory(event)"
+                    aria-label="Add category filter"
+                  >
+                    <option disabled selected value="">Add category</option>
+                    <option value="Cycling">🚴 Cycling Routes</option>
+                    <option value="Hillside">⛰️ Hillside Getaways</option>
+                    <option value="Beaches">🏖️ Serene Beaches</option>
+                    <option value="Party">🎉 Party Spots</option>
+                  </select>
+                  <button class="btn-clear-filter" onclick="clearCategory(event)" id="clear-category-btn" style="display: none;" aria-label="Clear all categories">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Active Category Pills -->
+              <div class="active-filters-section" id="category-section" style="display: none;">
+                <div class="active-filters-label">Active categories:</div>
+                <div class="active-filters-list" id="category-list"></div>
+              </div>
+            </div>
           </div>
 
           <div class="row gy-4" id="data"></div>
@@ -102,8 +185,89 @@
       </section>
     </main>
 
-    <footer>
-      <div class="container">© QTrip 2020</div>
+    <!-- Enhanced Footer -->
+    <footer class="modern-footer">
+      <div class="container">
+        <div class="footer-content">
+          <div class="footer-section">
+            <div class="footer-brand">
+              <svg class="brand-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span class="brand-name">QTrip</span>
+            </div>
+            <p class="footer-description">Discover amazing adventures and experiences around the world. Your journey begins here.</p>
+            <div class="social-links">
+              <a href="#" class="social-link" aria-label="Facebook" title="Facebook">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+                </svg>
+              </a>
+              <a href="#" class="social-link" aria-label="Twitter" title="Twitter">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path>
+                </svg>
+              </a>
+              <a href="#" class="social-link" aria-label="Instagram" title="Instagram">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" fill="none" stroke="white" stroke-width="1.5"></path>
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" stroke="white" stroke-width="2"></line>
+                </svg>
+              </a>
+              <a href="#" class="social-link" aria-label="YouTube" title="YouTube">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
+                  <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="white"></polygon>
+                </svg>
+              </a>
+            </div>
+          </div>
+          
+          <div class="footer-section">
+            <h4 class="footer-heading">Quick Links</h4>
+            <ul class="footer-links">
+              <li><a href="../../">Home</a></li>
+              <li><a href="#">About Us</a></li>
+              <li><a href="./reservations/">My Reservations</a></li>
+              <li><a href="#">Popular Destinations</a></li>
+            </ul>
+          </div>
+          
+          <div class="footer-section">
+            <h4 class="footer-heading">Support</h4>
+            <ul class="footer-links">
+              <li><a href="#">Help Center</a></li>
+              <li><a href="#">Contact Us</a></li>
+              <li><a href="#">Terms of Service</a></li>
+              <li><a href="#">Privacy Policy</a></li>
+            </ul>
+          </div>
+          
+          <div class="footer-section">
+            <h4 class="footer-heading">Stay Updated</h4>
+            <p class="footer-newsletter-text">Subscribe to our newsletter for the latest adventures and travel tips.</p>
+            <form class="newsletter-form" onsubmit="event.preventDefault(); alert('Thank you for subscribing!');">
+              <input type="email" class="newsletter-input" placeholder="Enter your email" required />
+              <button type="submit" class="newsletter-button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+        
+        <div class="footer-bottom">
+          <p class="footer-copyright">© 2026 QTrip. All rights reserved.</p>
+          <div class="footer-badges">
+            <span class="footer-badge">🌍 Eco-Friendly</span>
+            <span class="footer-badge">✓ Verified</span>
+          </div>
+        </div>
+      </div>
     </footer>
 
     <script
@@ -132,16 +296,54 @@
           ? getFiltersFromLocalStorage()
           : { duration: '', category: [] };
 
+      function updateFilterUI() {
+        // Update filter count badge
+        const filterCount = (filters.duration ? 1 : 0) + filters.category.length;
+        const countBadge = document.getElementById('filter-count-badge');
+        const clearAllBtn = document.getElementById('clear-all-btn');
+        
+        if (filterCount > 0) {
+          countBadge.textContent = filterCount;
+          countBadge.style.display = 'flex';
+          clearAllBtn.style.display = 'flex';
+        } else {
+          countBadge.style.display = 'none';
+          clearAllBtn.style.display = 'none';
+        }
+
+        // Show/hide duration clear button
+        const clearDurationBtn = document.getElementById('clear-duration-btn');
+        clearDurationBtn.style.display = filters.duration ? 'flex' : 'none';
+
+        // Show/hide category clear button and section
+        const clearCategoryBtn = document.getElementById('clear-category-btn');
+        const categorySection = document.getElementById('category-section');
+        
+        if (filters.category.length > 0) {
+          clearCategoryBtn.style.display = 'flex';
+          categorySection.style.display = 'block';
+        } else {
+          clearCategoryBtn.style.display = 'none';
+          categorySection.style.display = 'none';
+        }
+      }
+
       function applyFiltersAndRender() {
         const filteredAdventures = filterFunction(adventures, filters);
         addAdventureToDOM(filteredAdventures);
         generateFilterPillsAndUpdateDOM(filters, removeCategoryFilter);
         saveFiltersToLocalStorage(filters);
+        updateFilterUI();
       }
 
       function removeCategoryFilter(category) {
         filters.category = filters.category.filter((c) => c !== category);
         applyFiltersAndRender();
+      }
+
+      function toggleFilterPanel() {
+        const content = document.getElementById('filter-content');
+        content.classList.toggle('collapsed');
       }
 
       (async function () {
@@ -156,7 +358,8 @@
         applyFiltersAndRender();
       }
 
-      function clearDuration() {
+      function clearDuration(event) {
+        event.stopPropagation();
         document.getElementById('duration-select').selectedIndex = 0;
         filters.duration = '';
         applyFiltersAndRender();
@@ -171,7 +374,17 @@
         applyFiltersAndRender();
       }
 
-      function clearCategory() {
+      function clearCategory(event) {
+        event.stopPropagation();
+        filters.category = [];
+        applyFiltersAndRender();
+      }
+
+      function clearAllFilters(event) {
+        event.stopPropagation();
+        document.getElementById('duration-select').selectedIndex = 0;
+        document.getElementById('category-select').selectedIndex = 0;
+        filters.duration = '';
         filters.category = [];
         applyFiltersAndRender();
       }
@@ -180,6 +393,8 @@
       window.selectCategory = selectCategory;
       window.clearDuration = clearDuration;
       window.clearCategory = clearCategory;
+      window.clearAllFilters = clearAllFilters;
+      window.toggleFilterPanel = toggleFilterPanel;
     </script>
   </body>
 </html>
