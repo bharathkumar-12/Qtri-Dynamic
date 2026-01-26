@@ -1,78 +1,113 @@
-import config from "../conf/index.js";
+import config from '../conf/index.js';
+import { fetchWithResilience } from './api.js';
+
+function setStatusBanner(message, tone = 'warning') {
+  const banner = document.getElementById('status-banner');
+  if (!banner) return;
+  if (!message) {
+    banner.style.display = 'none';
+    return;
+  }
+  banner.textContent = message;
+  banner.className = `info-banner ${tone}`;
+  banner.style.display = 'flex';
+}
+
+function showSkeletons(count = 8) {
+  const container = document.getElementById('data');
+  if (!container) return;
+  container.innerHTML = '';
+  Array.from({ length: count }).forEach(() => {
+    const sk = document.createElement('div');
+    sk.className = 'card-skeleton col-sm-6 col-md-3 m-2';
+    sk.innerHTML = `
+      <div class="shimmer thumb"></div>
+      <div class="shimmer line"></div>
+      <div class="shimmer line short"></div>
+    `;
+    container.appendChild(sk);
+  });
+}
+
+function renderEmptyState(message) {
+  const container = document.getElementById('data');
+  if (!container) return;
+  container.innerHTML = `<div class="empty-card">${message}</div>`;
+}
+
 //Implementation to extract city from query params
 function getCityFromURL(search) {
   // TODO: MODULE_ADVENTURES
   // 1. Extract the city id from the URL's Query Param and return it
   const urlParams = new URLSearchParams(search);
-  let city = urlParams.get("city");
-  console.log(city);
-
-  return city;
+  return urlParams.get('city');
 }
-const search = window.location.search;
-console.log("Serarch", search);
-const city = getCityFromURL(search);
+
 let adventure = null;
 //Implementation of fetch call with a paramterized input based on city
 async function fetchAdventures(city) {
   // TODO: MODULE_ADVENTURES
   // 1. Fetch adventures using the Backend API and return the data
   const url = `${config.backendEndpoint}/adventures?city=${city}`;
-
-  try {
-    const response = await fetch(url);
-    const jsonData = await response.json();
-    return jsonData;
-  } catch (error) {
-    return null;
-  }
-}
-fetchAdventures(city)
-  .then((adventures) => {
-    addAdventureToDOM(adventures);
-    console.log(adventures);
-  })
-  .catch((error) => {
-    console.error("Error fetching adventures:", error);
-    return null;
+  const { data, fromCache, error } = await fetchWithResilience(url, {
+    cacheKey: `adventures-${city}`,
+    fallback: [],
   });
+
+  if (error) {
+    setStatusBanner(
+      fromCache
+        ? 'Offline: showing cached adventures.'
+        : "Couldn't reach the server. Try again.",
+      'warning',
+    );
+  } else {
+    setStatusBanner(null);
+  }
+
+  return data;
+}
 //Implementation of DOM manipulation to add adventures for the given city from list of adventures
 function addAdventureToDOM(adventures) {
   // TODO: MODULE_ADVENTURES
   // 1. Populate the Adventure Cards and insert those details into the DOM
-  const adventureContainer = document.getElementById("data");
+  const adventureContainer = document.getElementById('data');
+  if (!adventures || adventures.length === 0) {
+    renderEmptyState('No adventures match your filters yet.');
+    return;
+  }
   adventures.forEach((adventure) => {
     // Create a card container
-    const card = document.createElement("div");
-    card.classList.add("activity-card");
-    card.classList.add("col-sm-6");
-    card.classList.add("col-md-3");
-    card.classList.add("m-2");
+    const card = document.createElement('div');
+    card.classList.add('activity-card');
+    card.classList.add('col-sm-6');
+    card.classList.add('col-md-3');
+    card.classList.add('m-2');
     // Create an anchor element for the link to adventure details
-    const link = document.createElement("a");
+    const link = document.createElement('a');
     link.href = `detail/?adventure=${adventure.id}`;
     link.id = `${adventure.id}`;
     // Create the category banner element
-    const categoryBanner = document.createElement("div");
-    categoryBanner.classList.add("category-banner");
+    const categoryBanner = document.createElement('div');
+    categoryBanner.classList.add('category-banner');
     categoryBanner.textContent = adventure.category;
 
     // Create the image element
-    const image = document.createElement("img");
+    const image = document.createElement('img');
     image.src = adventure.image;
     image.alt = adventure.name;
 
     // Create the adventure details elements
-    const adventureDetails = document.createElement("div");
-    adventureDetails.classList.add("adventure-details");
+    const adventureDetails = document.createElement('div');
+    adventureDetails.classList.add('adventure-details');
 
-    const name = document.createElement("h6");
+    const name = document.createElement('h6');
     name.textContent = adventure.name;
 
-    const costPerHead = document.createElement("p");
+    const costPerHead = document.createElement('p');
     costPerHead.textContent = `Cost per head: ${adventure.costPerHead} INR`;
 
-    const duration = document.createElement("p");
+    const duration = document.createElement('p');
     duration.textContent = `Duration: ${adventure.duration}`;
 
     // Append elements to the card container
@@ -140,28 +175,27 @@ function filterFunction(list, filters) {
   // 2. Depending on which filters are needed, invoke the filterByDuration() and/or filterByCategory() methods
 
   let filteredList = [];
-  if (filters["duration"].length > 0 && filters["category"].length > 0) {
-    let choice = filters["duration"].split("_");
+  if (filters['duration'].length > 0 && filters['category'].length > 0) {
+    let choice = filters['duration'].split('_');
     filteredList = filterByDuration(
       list,
       parseInt(choice[0]),
-      parseInt(choice[1])
+      parseInt(choice[1]),
     );
-    filteredList = filterByCategory(filteredList, filters["category"]);
-  } else if (filters["duration"].length > 0) {
-    let choice = filters["duration"].split("_");
+    filteredList = filterByCategory(filteredList, filters['category']);
+  } else if (filters['duration'].length > 0) {
+    let choice = filters['duration'].split('_');
     filteredList = filterByDuration(
       list,
       parseInt(choice[0]),
-      parseInt(choice[1])
+      parseInt(choice[1]),
     );
-  } else if (filters["category"].length > 0) {
-    filteredList = filterByCategory(filteredList, filters["category"]);
+  } else if (filters['category'].length > 0) {
+    filteredList = filterByCategory(filteredList, filters['category']);
   } else {
     filteredList = list;
   }
 
-  
   return filteredList;
 }
 
@@ -171,7 +205,7 @@ function saveFiltersToLocalStorage(filters) {
   // 1. Store the filters as a String to localStorage
   const filtersJSON = JSON.stringify(filters);
   // Store the filters as a string in local storage with a unique key
-  localStorage.setItem("filters", filtersJSON);
+  localStorage.setItem('filters', filtersJSON);
   return true;
 }
 
@@ -179,9 +213,9 @@ function saveFiltersToLocalStorage(filters) {
 function getFiltersFromLocalStorage() {
   // TODO: MODULE_FILTERS
   // 1. Get the filters from localStorage and return String read as an object
-  const filtersJSON = localStorage.getItem("filters");
+  const filtersJSON = localStorage.getItem('filters');
   // Parse the JSON string back into an object or return an empty object if not found
-  return JSON.parse(filtersJSON)
+  return filtersJSON ? JSON.parse(filtersJSON) : { duration: '', category: [] };
 }
 
 //Implementation of DOM manipulation to add the following filters to DOM :
@@ -190,18 +224,19 @@ function getFiltersFromLocalStorage() {
 
 function generateFilterPillsAndUpdateDOM(filters) {
   document.getElementById('duration-select').value = filters.duration;
-  filters['category'].forEach((key) =>{
+  filters['category'].forEach((key) => {
     let ele = document.createElement('div');
-    ele.classname = "category-filter";
+    ele.className = 'category-filter';
     ele.innerHTML = `<div>${key}</div>`;
-    document.getElementById("category-list").appendChild(ele);
-  })
+    document.getElementById('category-list').appendChild(ele);
+  });
 }
 
 export {
   getCityFromURL,
   fetchAdventures,
   addAdventureToDOM,
+  showSkeletons,
   filterByDuration,
   filterByCategory,
   filterFunction,

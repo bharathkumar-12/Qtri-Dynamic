@@ -1,26 +1,39 @@
-import config from "../conf/index.js";
+import config from '../conf/index.js';
+import { fetchWithResilience } from './api.js';
+
+function setStatusBanner(message, tone = 'warning') {
+  const banner = document.getElementById('status-banner');
+  if (!banner) return;
+  if (!message) {
+    banner.style.display = 'none';
+    return;
+  }
+  banner.textContent = message;
+  banner.className = `info-banner ${tone}`;
+  banner.style.display = 'flex';
+}
 
 //Implementation of fetch call to fetch all reservations
 async function fetchReservations() {
   // TODO: MODULE_RESERVATIONS
   // 1. Fetch Reservations by invoking the REST API and return them
-  try {
-    // Replace with your actual backend endpoint
-    const response = await fetch(`${config.backendEndpoint}/reservations/`);
+  const { data, fromCache, error } = await fetchWithResilience(
+    `${config.backendEndpoint}/reservations/`,
+    { cacheKey: 'reservations', fallback: [] },
+  );
 
-    if (response.ok) {
-      // Reservation successful
-      const jsonData = await response.json();
-      return jsonData;
-      // window.location.reload(); // Refresh the page
-    } else {
-      // Reservation failed
-      return null;
-    }
-  } catch (error) {
-    console.error("Error making reservation:", error);
-    return null;
+  if (error) {
+    setStatusBanner(
+      fromCache
+        ? 'Offline: showing cached reservations.'
+        : "Couldn't load reservations right now.",
+      'warning',
+    );
+  } else {
+    setStatusBanner(null);
   }
+
+  return data;
 
   // Place holder for functionality to work in the Stubs
 }
@@ -40,16 +53,16 @@ function formatBookingTime(timeString) {
   // const datePart = formatDate(timeParts[0]);
   const time = new Date(timeString);
   const options = {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric'
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
   };
 
   const timePart = time.toLocaleDateString('en-IN', options);
-   const timeParts = timePart.split(' at').join(',');
+  const timeParts = timePart.split(' at').join(',');
   return `${timeParts}`;
 }
 
@@ -57,15 +70,15 @@ function formatBookingTime(timeString) {
 function addReservationToTable(reservations) {
   // TODO: MODULE_RESERVATIONS
   // 1. Add the Reservations to the HTML DOM so that they show up in the table
-  const tableBody = document.getElementById("reservation-table");
-  const banner = document.getElementById("no-reservation-banner");
-  const table = document.getElementById("reservation-table-parent");
+  const tableBody = document.getElementById('reservation-table');
+  const banner = document.getElementById('no-reservation-banner');
+  const table = document.getElementById('reservation-table-parent');
   console.log(reservations);
-  if (reservations.length > 0) {
-    banner.style.display = "none";
-    table.style.display = "block";
+  if (reservations && reservations.length > 0) {
+    banner.style.display = 'none';
+    table.style.display = 'block';
     reservations.forEach((item) => {
-      const row = document.createElement("tr");
+      const row = document.createElement('tr');
       row.innerHTML = `
           <td>${item.id}</td>
           <td>${item.name}</td>
@@ -80,8 +93,8 @@ function addReservationToTable(reservations) {
       tableBody.appendChild(row);
     });
   } else {
-    table.style.display = "none";
-    banner.style.display = "block";
+    table.style.display = 'none';
+    banner.style.display = 'block';
   }
 
   //Conditionally render the no-reservation-banner and reservation-table-parent

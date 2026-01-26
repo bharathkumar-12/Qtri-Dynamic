@@ -29,6 +29,9 @@
         </div>
     </nav>
     <div class="container">
+        <div id="status-banner" class="info-banner"></div>
+    </div>
+    <div class="container">
         <div class="content">
             <div class="alert alert-success" id="reserved-banner">
                 Greetings! Reservation for this adventure is successful. (Click
@@ -118,10 +121,15 @@
             captureFormSubmit,
             calculateReservationCostAndUpdateDOM,
             showBannerIfAlreadyReserved,
+            showDetailSkeleton,
         } from "../../../modules/adventure_details_page.js";
         (async function () {
+            showDetailSkeleton();
             let adventureId = await getAdventureIdFromURL(window.location.search);
             let adventureDetails = await fetchAdventureDetails(adventureId);
+            if (!adventureDetails) {
+                return;
+            }
             addAdventureDetailsToDOM(adventureDetails);
             addBootstrapPhotoGallery(adventureDetails.images);
             conditionalRenderingOfReservationPanel(adventureDetails);

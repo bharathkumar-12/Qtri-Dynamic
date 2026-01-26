@@ -1,5 +1,31 @@
-import config from "../conf/index.js";
+import config from '../conf/index.js';
+import { fetchWithResilience } from './api.js';
 let adventureId;
+
+function setStatusBanner(message, tone = 'warning') {
+  const banner = document.getElementById('status-banner');
+  if (!banner) return;
+  if (!message) {
+    banner.style.display = 'none';
+    return;
+  }
+  banner.textContent = message;
+  banner.className = `info-banner ${tone}`;
+  banner.style.display = 'flex';
+}
+
+function showDetailSkeleton() {
+  const gallery = document.getElementById('photo-gallery');
+  if (gallery) {
+    gallery.innerHTML = `<div class="shimmer thumb"></div>`;
+  }
+}
+
+function renderError(message) {
+  const data = document.getElementById('data');
+  if (!data) return;
+  data.innerHTML = `<div class="empty-card">${message}</div>`;
+}
 //Implementation to extract adventure ID from query params
 const search = window.location.search;
 function getAdventureIdFromURL(search) {
@@ -7,12 +33,12 @@ function getAdventureIdFromURL(search) {
   // 1. Get the Adventure Id from the URL
   // Check if the URL contains the search string parameter
   const urlParams = new URLSearchParams(search);
-  const adventureId = urlParams.get("adventure");
+  const adventureId = urlParams.get('adventure');
   // Check if adventureId exists and is a non-empty string
   if (
     adventureId &&
-    typeof adventureId === "string" &&
-    adventureId.trim() !== ""
+    typeof adventureId === 'string' &&
+    adventureId.trim() !== ''
   ) {
     return adventureId.trim();
   }
@@ -26,41 +52,40 @@ function getAdventureIdFromURL(search) {
 async function fetchAdventureDetails(adventureId) {
   console.log(adventureId);
   // TODO: MODULE_ADVENTURE_DETAILS
+  const url = `${config.backendEndpoint}/adventures/detail?adventure=${adventureId}`;
+  const { data, fromCache, error } = await fetchWithResilience(url, {
+    cacheKey: `adventure-${adventureId}`,
+    fallback: null,
+  });
 
-  try {
-    const response = await fetch(
-      `${config.backendEndpoint}/adventures/detail?adventure=${adventureId}`
+  if (error) {
+    setStatusBanner(
+      fromCache
+        ? 'Offline: showing cached adventure.'
+        : "Couldn't load this adventure right now.",
+      'warning',
     );
-
-    if (!response.ok) {
-      throw new Error(`Error: ${response.status} ${response.statusText}`);
-    }
-
-    const jsonData = await response.json();
-
-    // Check if the response contains the necessary fields
-
-    console.log(jsonData);
-    return jsonData;
-  } catch (error) {
-    // Handle exceptions
-
-    // You can return a specific value to indicate the error, or re-throw the error to let the caller handle it.
-    // For simplicity, we'll return null to indicate an error in this example.
-    return null;
+  } else {
+    setStatusBanner(null);
   }
-}
 
+  return data;
+}
 
 //Implementation of DOM manipulation to add adventure details to DOM
 function addAdventureDetailsToDOM(adventure) {
-  console.log(adventure)
+  console.log(adventure);
   // TODO: MODULE_ADVENTURE_DETAILS
   // 1. Add the details of the adventure to the HTML DOM
-  const adventureNameElement = document.getElementById("adventure-name");
-  const adventureSubtitleElement = document.getElementById("adventure-subtitle");
-  const photoGalleryElement = document.getElementById("photo-gallery");
-  const adventureContentElement = document.getElementById("adventure-content");
+  if (!adventure) {
+    renderError("We couldn't load this adventure. Please try again later.");
+    return;
+  }
+  const adventureNameElement = document.getElementById('adventure-name');
+  const adventureSubtitleElement =
+    document.getElementById('adventure-subtitle');
+  const photoGalleryElement = document.getElementById('photo-gallery');
+  const adventureContentElement = document.getElementById('adventure-content');
   // const reservationPersonCost = document.getElementById("reservation-person-cost")
 
   // reservationPersonCost.textContent = adventure.costPerHead
@@ -69,21 +94,21 @@ function addAdventureDetailsToDOM(adventure) {
   adventureContentElement.textContent = adventure.content;
 
   // Clear the photo gallery before adding new images
-  photoGalleryElement.innerHTML = "";
+  photoGalleryElement.innerHTML = '';
 
   // Insert images into the photo gallery using Bootstrap's carousel component
   if (adventure.images && Array.isArray(adventure.images)) {
     adventure.images.forEach((image, index) => {
-      const carouselItemDiv = document.createElement("div");
-      carouselItemDiv.classList.add("carousel-item");
+      const carouselItemDiv = document.createElement('div');
+      carouselItemDiv.classList.add('carousel-item');
       if (index === 0) {
-        carouselItemDiv.classList.add("active");
+        carouselItemDiv.classList.add('active');
       }
 
-      const imageElement = document.createElement("img");
-      imageElement.classList.add("d-block", "w-100", "activity-card-image");
-      imageElement.setAttribute("src", image);
-      imageElement.setAttribute("alt", `Image ${index + 1}`);
+      const imageElement = document.createElement('img');
+      imageElement.classList.add('d-block', 'w-100', 'activity-card-image');
+      imageElement.setAttribute('src', image);
+      imageElement.setAttribute('alt', `Image ${index + 1}`);
 
       carouselItemDiv.appendChild(imageElement);
       photoGalleryElement.appendChild(carouselItemDiv);
@@ -95,27 +120,27 @@ function addAdventureDetailsToDOM(adventure) {
 function addBootstrapPhotoGallery(images) {
   // TODO: MODULE_ADVENTURE_DETAILS
   // 1. Add the bootstrap carousel to show the Adventure images
-  const photoGalleryElement = document.getElementById("photo-gallery");
-  photoGalleryElement.innerHTML = ""; // Clear the photo gallery before adding new images
+  const photoGalleryElement = document.getElementById('photo-gallery');
+  photoGalleryElement.innerHTML = ''; // Clear the photo gallery before adding new images
 
-  const carouselElement = document.createElement("div");
-  carouselElement.classList.add("carousel", "slide");
-  carouselElement.setAttribute("data-bs-ride", "carousel");
+  const carouselElement = document.createElement('div');
+  carouselElement.classList.add('carousel', 'slide');
+  carouselElement.setAttribute('data-bs-ride', 'carousel');
 
-  const carouselInner = document.createElement("div");
-  carouselInner.classList.add("carousel-inner");
+  const carouselInner = document.createElement('div');
+  carouselInner.classList.add('carousel-inner');
 
   images.forEach((image, index) => {
-    const carouselItemDiv = document.createElement("div");
-    carouselItemDiv.classList.add("carousel-item");
+    const carouselItemDiv = document.createElement('div');
+    carouselItemDiv.classList.add('carousel-item');
     if (index === 0) {
-      carouselItemDiv.classList.add("active");
+      carouselItemDiv.classList.add('active');
     }
 
-    const imageElement = document.createElement("img");
-    imageElement.classList.add("d-block", "w-100", "activity-card-image");
-    imageElement.setAttribute("src", image);
-    imageElement.setAttribute("alt", `Image ${index + 1}`);
+    const imageElement = document.createElement('img');
+    imageElement.classList.add('d-block', 'w-100', 'activity-card-image');
+    imageElement.setAttribute('src', image);
+    imageElement.setAttribute('alt', `Image ${index + 1}`);
 
     carouselItemDiv.appendChild(imageElement);
     carouselInner.appendChild(carouselItemDiv);
@@ -124,37 +149,37 @@ function addBootstrapPhotoGallery(images) {
   carouselElement.appendChild(carouselInner);
   photoGalleryElement.appendChild(carouselElement);
 
-  const prevButton = document.createElement("button");
-  prevButton.classList.add("carousel-control-prev");
-  prevButton.setAttribute("type", "button");
-  prevButton.setAttribute("data-bs-target", "#photo-gallery");
-  prevButton.setAttribute("data-bs-slide", "prev");
+  const prevButton = document.createElement('button');
+  prevButton.classList.add('carousel-control-prev');
+  prevButton.setAttribute('type', 'button');
+  prevButton.setAttribute('data-bs-target', '#photo-gallery');
+  prevButton.setAttribute('data-bs-slide', 'prev');
 
-  const prevIcon = document.createElement("span");
-  prevIcon.classList.add("carousel-control-prev-icon");
-  prevIcon.setAttribute("aria-hidden", "true");
+  const prevIcon = document.createElement('span');
+  prevIcon.classList.add('carousel-control-prev-icon');
+  prevIcon.setAttribute('aria-hidden', 'true');
 
-  const prevLabel = document.createElement("span");
-  prevLabel.classList.add("visually-hidden");
-  prevLabel.textContent = "Previous";
+  const prevLabel = document.createElement('span');
+  prevLabel.classList.add('visually-hidden');
+  prevLabel.textContent = 'Previous';
 
   prevButton.appendChild(prevIcon);
   prevButton.appendChild(prevLabel);
   photoGalleryElement.appendChild(prevButton);
 
-  const nextButton = document.createElement("button");
-  nextButton.classList.add("carousel-control-next");
-  nextButton.setAttribute("type", "button");
-  nextButton.setAttribute("data-bs-target", "#photo-gallery");
-  nextButton.setAttribute("data-bs-slide", "next");
+  const nextButton = document.createElement('button');
+  nextButton.classList.add('carousel-control-next');
+  nextButton.setAttribute('type', 'button');
+  nextButton.setAttribute('data-bs-target', '#photo-gallery');
+  nextButton.setAttribute('data-bs-slide', 'next');
 
-  const nextIcon = document.createElement("span");
-  nextIcon.classList.add("carousel-control-next-icon");
-  nextIcon.setAttribute("aria-hidden", "true");
+  const nextIcon = document.createElement('span');
+  nextIcon.classList.add('carousel-control-next-icon');
+  nextIcon.setAttribute('aria-hidden', 'true');
 
-  const nextLabel = document.createElement("span");
-  nextLabel.classList.add("visually-hidden");
-  nextLabel.textContent = "Next";
+  const nextLabel = document.createElement('span');
+  nextLabel.classList.add('visually-hidden');
+  nextLabel.textContent = 'Next';
 
   nextButton.appendChild(nextIcon);
   nextButton.appendChild(nextLabel);
@@ -167,18 +192,18 @@ function conditionalRenderingOfReservationPanel(adventure) {
   // 1. If the adventure is already reserved, display the sold-out message.
   const isAvailable = adventure.available;
   const costPerHead = adventure.costPerHead;
-  
-  const soldOutPanel = document.getElementById("reservation-panel-sold-out");
-  const availablePanel = document.getElementById("reservation-panel-available");
-  const costPerHeadElement = document.getElementById("reservation-person-cost");
+
+  const soldOutPanel = document.getElementById('reservation-panel-sold-out');
+  const availablePanel = document.getElementById('reservation-panel-available');
+  const costPerHeadElement = document.getElementById('reservation-person-cost');
 
   if (isAvailable) {
-    soldOutPanel.style.display = "none"; // Hide the sold-out panel
-    availablePanel.style.display = "block"; // Show the available panel
+    soldOutPanel.style.display = 'none'; // Hide the sold-out panel
+    availablePanel.style.display = 'block'; // Show the available panel
     costPerHeadElement.textContent = costPerHead; // Update the cost per head
   } else {
-    soldOutPanel.style.display = "block"; // Show the sold-out panel
-    availablePanel.style.display = "none"; // Hide the available panel
+    soldOutPanel.style.display = 'block'; // Show the sold-out panel
+    availablePanel.style.display = 'none'; // Hide the available panel
   }
 }
 
@@ -188,7 +213,7 @@ function calculateReservationCostAndUpdateDOM(adventure, persons) {
   // 1. Calculate the cost based on number of persons and update the reservation-cost field
   const costPerHead = adventure.costPerHead;
   const totalCost = costPerHead * persons;
-  const reservationCostElement = document.getElementById("reservation-cost");
+  const reservationCostElement = document.getElementById('reservation-cost');
   reservationCostElement.textContent = `${totalCost}`;
 }
 
@@ -215,14 +240,18 @@ function captureFormSubmit(adventure) {
       adventure: adventure.id, // Assuming adventure has an 'id' property
     };
 
-    try { // Replace with your actual backend endpoint
-      const response = await fetch(`${config.backendEndpoint}/reservations/new`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+    try {
+      // Replace with your actual backend endpoint
+      const response = await fetch(
+        `${config.backendEndpoint}/reservations/new`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(reservationData),
         },
-        body: JSON.stringify(reservationData),
-      });
+      );
 
       if (response.ok) {
         // Reservation successful
@@ -241,12 +270,11 @@ function captureFormSubmit(adventure) {
 
 //Implementation of success banner after reservation
 function showBannerIfAlreadyReserved(adventure) {
- 
-  const banner = document.getElementById("reserved-banner")
-  if(adventure.reserved == true){
-    banner.style.display = "block"
-  } else{
-    banner.style.display = "none"
+  const banner = document.getElementById('reserved-banner');
+  if (adventure.reserved == true) {
+    banner.style.display = 'block';
+  } else {
+    banner.style.display = 'none';
   }
   // TODO: MODULE_RESERVATIONS
   // 1. If user has already reserved this adventure, show the reserved-banner, else don't
@@ -261,4 +289,5 @@ export {
   captureFormSubmit,
   calculateReservationCostAndUpdateDOM,
   showBannerIfAlreadyReserved,
-}
+  showDetailSkeleton,
+};
