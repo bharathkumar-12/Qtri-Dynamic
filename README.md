@@ -51,3 +51,9 @@ QTrip is a travel discovery SPA (vanilla JS + Bootstrap) refreshed with Microsof
 
 - Frontend tests: `cd frontend/__tests__ && pnpm install && pnpm test`.
 - Manual: verify home/adventures/detail/reservations pages with network throttling/offline to confirm banners, skeletons, and fallbacks.
+
+---
+
+## Maintenance
+
+Last maintenance update: <!--LAST_UPDATED-->2026-05-19<!--/LAST_UPDATED-->
