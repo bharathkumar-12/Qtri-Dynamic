@@ -57,3 +57,5 @@ QTrip is a travel discovery SPA (vanilla JS + Bootstrap) refreshed with Microsof
 ## Maintenance
 
 Last maintenance update: <!--LAST_UPDATED-->2026-07-02<!--/LAST_UPDATED-->
+<!-- changelog:2026-07-15 -->
+<!-- Maintenance pass: 2026-07-15 -->
