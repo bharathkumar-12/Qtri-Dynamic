@@ -1,0 +1,18 @@
+{
+  "name": "qtrip",
+  "version": "2.0.0",
+  "private": true,
+  "description": "QTrip: browse, book and manage day adventures. Vanilla JS, no build step.",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve frontend -l 3000",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "jsdom": "^27.0.0",
+    "vitest": "^5.0.0"
+  }
+}

@@ -1,0 +1,2 @@
+Fraunces: Copyright 2020 The Fraunces Project Authors. Figtree: Copyright 2022 The Figtree Project Authors.
+Both are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org), and are redistributed here unmodified via the @fontsource-variable packages.

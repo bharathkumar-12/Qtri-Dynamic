@@ -1,217 +1,187 @@
-import { DATA_MODE, getAdventures } from './api.js';
+import { getApi } from './api.js';
+import { CATEGORIES } from './catalog.js';
+import { adventureCard } from './components.js';
+import { $, fill, h } from './dom.js';
 import {
-  setStatusBanner,
-  showCardSkeletons,
-  renderEmptyState,
-  createPill,
-} from './ui.js';
+  DURATION_OPTIONS,
+  SORT_OPTIONS,
+  filterAdventures,
+  isFiltered,
+  parseFilters,
+  sortAdventures,
+  toSearch,
+} from './filters.js';
+import { pluralize } from './format.js';
+import { CATEGORY_ICON, icon } from './icons.js';
+import { mountLayout, root, setTitle } from './layout.js';
+import { emptyState, renderFatal } from './ui.js';
 
-//Implementation to extract city from query params
-function getCityFromURL(search) {
-  // TODO: MODULE_ADVENTURES
-  // 1. Extract the city id from the URL's Query Param and return it
-  const urlParams = new URLSearchParams(search);
-  return urlParams.get('city');
+/** A labelled <select>. Returns the control and the wrapper separately. */
+function selectField(id, label, options) {
+  const control = h(
+    'select',
+    { id, class: 'select' },
+    options.map((o) => h('option', { value: o.value }, o.label)),
+  );
+  return { control, field: h('div', { class: 'field' }, h('label', { for: id, class: 'label' }, label), control) };
 }
 
-//Implementation of fetch call with a paramterized input based on city
-async function fetchAdventures(city) {
-  // TODO: MODULE_ADVENTURES
-  // 1. Fetch adventures using the Backend API and return the data
-  if (DATA_MODE === 'local') {
-    setStatusBanner('Local data mode: backend disabled.', 'warning');
-  }
-  return getAdventures(city);
-}
-//Implementation of DOM manipulation to add adventures for the given city from list of adventures
-function addAdventureToDOM(adventures) {
-  // TODO: MODULE_ADVENTURES
-  // 1. Populate the Adventure Cards and insert those details into the DOM
-  const adventureContainer = document.getElementById('data');
-  if (adventureContainer) {
-    adventureContainer.innerHTML = '';
-  }
-  if (!adventures || adventures.length === 0) {
-    renderEmptyState('data', 'No adventures match your filters yet.');
-    return;
-  }
-  adventures.forEach((adventure) => {
-    // Create a card container
-    const card = document.createElement('div');
-    card.className = 'activity-card card-surface col-sm-6 col-md-3';
-    // Create an anchor element for the link to adventure details
-    const link = document.createElement('a');
-    link.href = `detail/?adventure=${adventure.id}`;
-    link.id = `${adventure.id}`;
-    // Create the category tag element
-    const categoryTag = document.createElement('div');
-    categoryTag.classList.add('card-tag');
-    categoryTag.textContent = adventure.category;
+export async function init() {
+  mountLayout({ page: 'adventures' });
+  const app = $('#app');
+  try {
+    const api = getApi();
+    const [cities, all] = await Promise.all([api.getCities(), api.getAdventures()]);
+    const cityIds = cities.map((c) => c.id);
+    const cityById = new Map(cities.map((c) => [c.id, c]));
+    const requestedCity = new URLSearchParams(location.search).get('city');
+    let filters = parseFilters(location.search, cityIds);
 
-    // Create the image element
-    const image = document.createElement('img');
-    image.src = adventure.image;
-    image.alt = adventure.name;
+    // ---- static pieces, built once so focus is never lost while filtering
+    const title = h('h1', { class: 'page-title' });
+    const sub = h('p', { class: 'lead' });
+    const crumbs = h('nav', { class: 'breadcrumb', 'aria-label': 'Breadcrumb' });
+    const unknown =
+      requestedCity && !cityIds.includes(requestedCity)
+        ? h(
+            'p',
+            { class: 'inline-notice', role: 'status' },
+            icon('info', { size: 18 }),
+            `We don’t have a city called “${requestedCity}”, so here is everything.`,
+          )
+        : null;
 
-    const media = document.createElement('div');
-    media.classList.add('card-media');
-    media.appendChild(image);
+    const city = selectField('city-select', 'City', [
+      { value: '', label: 'All cities' },
+      ...cities.map((c) => ({ value: c.id, label: c.city })),
+    ]);
+    const length = selectField('duration-select', 'Length', DURATION_OPTIONS);
+    const sort = selectField('sort-select', 'Sort by', SORT_OPTIONS);
+    city.control.addEventListener('change', () => update({ city: city.control.value }));
+    length.control.addEventListener('change', () => update({ duration: length.control.value }));
+    sort.control.addEventListener('change', () => update({ sort: sort.control.value }));
 
-    // Create the adventure details elements
-    const adventureDetails = document.createElement('div');
-    adventureDetails.classList.add('adventure-details');
-    adventureDetails.classList.add('card-body');
+    const chipButtons = CATEGORIES.map((c) => {
+      const button = h(
+        'button',
+        { type: 'button', class: 'chip', 'aria-pressed': 'false' },
+        icon(CATEGORY_ICON[c.key], { size: 17 }),
+        c.label,
+      );
+      button.addEventListener('click', () => {
+        const on = filters.categories.includes(c.key);
+        update({ categories: on ? filters.categories.filter((k) => k !== c.key) : [...filters.categories, c.key] });
+      });
+      return [c.key, button];
+    });
+    const clearButton = h(
+      'button',
+      { type: 'button', class: 'btn btn-ghost btn-sm', hidden: true },
+      icon('close', { size: 16 }),
+      'Clear filters',
+    );
+    clearButton.addEventListener('click', () => {
+      update({ categories: [], duration: '' });
+      city.control.focus();
+    });
 
-    const row = document.createElement('div');
-    row.classList.add('card-row');
+    const filterBar = h(
+      'form',
+      { class: 'filters', 'aria-label': 'Filter adventures' },
+      h('div', { class: 'filter-selects' }, city.field, length.field, sort.field),
+      h(
+        'fieldset',
+        { class: 'chips' },
+        h('legend', { class: 'label' }, 'Type'),
+        h(
+          'div',
+          { class: 'chip-row' },
+          chipButtons.map(([, b]) => b),
+        ),
+      ),
+    );
+    filterBar.addEventListener('submit', (e) => e.preventDefault());
 
-    const name = document.createElement('div');
-    name.classList.add('card-title');
-    name.textContent = adventure.name;
+    const count = h('p', { id: 'result-count', class: 'result-count', role: 'status' });
+    const results = h('div', { id: 'results', class: 'grid grid-cards' });
 
-    const costPerHead = document.createElement('div');
-    costPerHead.classList.add('card-meta');
-    costPerHead.textContent = `₹${adventure.costPerHead}`;
+    fill(
+      app,
+      h('section', { class: 'page-head' }, h('div', { class: 'container' }, crumbs, title, sub, unknown)),
+      h(
+        'section',
+        { class: 'section section-tight' },
+        h('div', { class: 'container' }, filterBar, h('div', { class: 'result-bar' }, count, clearButton), results),
+      ),
+    );
 
-    const duration = document.createElement('div');
-    duration.classList.add('card-meta');
-    duration.textContent = `Duration: ${adventure.duration}h`;
-
-    const pill = createPill(adventure.category, 'accent');
-
-    // Append elements to the card container
-    row.appendChild(name);
-    row.appendChild(costPerHead);
-    adventureDetails.appendChild(row);
-    adventureDetails.appendChild(duration);
-    adventureDetails.appendChild(pill);
-
-    link.appendChild(categoryTag);
-    link.appendChild(media);
-    link.appendChild(adventureDetails);
-
-    card.appendChild(link);
-
-    // Append the card to the adventure container
-    adventureContainer.appendChild(card);
-  });
-}
-
-//Implementation of filtering by duration which takes in a list of adventures, the lower bound and upper bound of duration and returns a filtered list of adventures.
-function filterByDuration(list, low, high) {
-  // TODO: MODULE_FILTERS
-  // 1. Filter adventures based on Duration and return filtered list
-  if (!low && !high) {
-    return list;
-  }
-
-  return list.filter((item) => {
-    const duration = item.duration;
-
-    if (low && high) {
-      return duration >= low && duration <= high;
-    } else if (low) {
-      return duration >= low;
-    } else if (high) {
-      return duration <= high;
+    function update(patch) {
+      filters = { ...filters, ...patch };
+      history.replaceState(null, '', `${location.pathname}${toSearch(filters)}`);
+      render();
     }
 
-    return false;
-  });
-}
+    function render() {
+      const current = cityById.get(filters.city);
 
-//Implementation of filtering by category which takes in a list of adventures, list of categories to be filtered upon and returns a filtered list of adventures.
-function filterByCategory(list, categoryList) {
-  // TODO: MODULE_FILTERS
-  // 1. Filter adventures based on their Category and return filtered list
-  if (!categoryList || categoryList.length === 0) {
-    return list;
+      // controls mirror the filters (also after back/forward)
+      city.control.value = filters.city;
+      length.control.value = filters.duration;
+      sort.control.value = filters.sort;
+      for (const [key, button] of chipButtons)
+        button.setAttribute('aria-pressed', String(filters.categories.includes(key)));
+      clearButton.hidden = !isFiltered(filters);
+
+      title.textContent = current ? current.city : 'All adventures';
+      sub.textContent = current
+        ? current.tagline
+        : 'Every day trip in one list. Narrow it down by city, type or length.';
+      setTitle(current ? `${current.city} adventures` : 'All adventures');
+      fill(
+        crumbs,
+        h('a', { href: `${root()}index.html` }, 'Home'),
+        h('span', { 'aria-hidden': 'true' }, '/'),
+        current ? h('a', { href: `${root()}pages/adventures/` }, 'Adventures') : null,
+        current ? h('span', { 'aria-hidden': 'true' }, '/') : null,
+        h('span', { 'aria-current': 'page' }, current ? current.city : 'Adventures'),
+      );
+
+      const inCity = filters.city ? all.filter((a) => a.city === filters.city) : all;
+      const shown = sortAdventures(filterAdventures(all, filters), filters.sort);
+      const where = current ? ` in ${current.city}` : '';
+      count.textContent = isFiltered(filters)
+        ? `${shown.length} of ${pluralize(inCity.length, 'adventure')}${where} match`
+        : `${pluralize(shown.length, 'adventure')}${where}`;
+
+      results.replaceChildren();
+      if (shown.length === 0) {
+        results.append(
+          emptyState({
+            iconName: 'compass',
+            title: 'Nothing matches those filters',
+            body: current
+              ? `Try a different type or length, or look beyond ${current.city}.`
+              : 'Try a different type or length.',
+            actions: [
+              h(
+                'button',
+                { type: 'button', class: 'btn btn-primary', onClick: () => update({ categories: [], duration: '' }) },
+                'Clear filters',
+              ),
+            ],
+          }),
+        );
+      } else {
+        results.append(...shown.map((a) => adventureCard(a, api, { heading: 'h2' })));
+      }
+    }
+
+    window.addEventListener('popstate', () => {
+      filters = parseFilters(location.search, cityIds);
+      render();
+    });
+    render();
+  } catch (error) {
+    renderFatal(app, error);
   }
-
-  return list.filter((item) => {
-    return categoryList.includes(item.category);
-  });
 }
-
-// filters object looks like this filters = { duration: "", category: [] };
-
-//Implementation of combined filter function that covers the following cases :
-// 1. Filter by duration only
-// 2. Filter by category only
-// 3. Filter by duration and category together
-
-function filterFunction(list, filters) {
-  // TODO: MODULE_FILTERS
-  // 1. Handle the 3 cases detailed in the comments above and return the filtered list of adventures
-  // 2. Depending on which filters are needed, invoke the filterByDuration() and/or filterByCategory() methods
-
-  let filteredList = list;
-
-  // Apply duration filter if present
-  if (filters['duration'] && filters['duration'].length > 0) {
-    let choice = filters['duration'].split('_');
-    filteredList = filterByDuration(
-      filteredList,
-      parseInt(choice[0]),
-      parseInt(choice[1]),
-    );
-  }
-
-  // Apply category filter if present
-  if (filters['category'] && filters['category'].length > 0) {
-    filteredList = filterByCategory(filteredList, filters['category']);
-  }
-
-  return filteredList;
-}
-
-//Implementation of localStorage API to save filters to local storage. This should get called everytime an onChange() happens in either of filter dropdowns
-function saveFiltersToLocalStorage(filters) {
-  // TODO: MODULE_FILTERS
-  // 1. Store the filters as a String to localStorage
-  const filtersJSON = JSON.stringify(filters);
-  // Store the filters as a string in local storage with a unique key
-  localStorage.setItem('filters', filtersJSON);
-  return true;
-}
-
-//Implementation of localStorage API to get filters from local storage. This should get called whenever the DOM is loaded.
-function getFiltersFromLocalStorage() {
-  // TODO: MODULE_FILTERS
-  // 1. Get the filters from localStorage and return String read as an object
-  const filtersJSON = localStorage.getItem('filters');
-  // Parse the JSON string back into an object or return an empty object if not found
-  return filtersJSON ? JSON.parse(filtersJSON) : { duration: '', category: [] };
-}
-
-//Implementation of DOM manipulation to add the following filters to DOM :
-// 1. Update duration filter with correct value
-// 2. Update the category pills on the DOM
-
-function generateFilterPillsAndUpdateDOM(filters, onRemove = null) {
-  document.getElementById('duration-select').value = filters.duration;
-  const categoryList = document.getElementById('category-list');
-  if (!categoryList) return;
-  categoryList.textContent = '';
-  filters.category.forEach((category) => {
-    const pill = createPill(
-      category,
-      'accent',
-      onRemove ? () => onRemove(category) : null,
-    );
-    categoryList.appendChild(pill);
-  });
-}
-
-export {
-  getCityFromURL,
-  fetchAdventures,
-  addAdventureToDOM,
-  showCardSkeletons,
-  filterByDuration,
-  filterByCategory,
-  filterFunction,
-  saveFiltersToLocalStorage,
-  getFiltersFromLocalStorage,
-  generateFilterPillsAndUpdateDOM,
-};
