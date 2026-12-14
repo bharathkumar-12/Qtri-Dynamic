@@ -37,7 +37,7 @@ Everything is keyboard-usable and has loading, empty, error and success states. 
 - **Availability for other travellers is simulated.** It is a deterministic function of the adventure and the date (weekends fill up faster), so the same date always shows the same answer. Only your own bookings are real.
 - **The catalogue is illustrative sample data.** The 20 cities and 60 adventures are written for this project; operators, prices and meeting points are not real offers.
 - **Illustrations are generated.** The pictures are SVG scenes drawn by `frontend/modules/scenes.js`, seeded by adventure id, so nothing is hot-linked from a stock-photo site.
-- **`backend/` is legacy.** The Express + lowdb server from the original template is kept for reference but the front end does not use it.
+- **`backend/` is legacy.** The Express + lowdb server from the original template is kept for reference but the front end does not use it. Its manifest was pruned to the six packages `server.js` imports (it also listed TypeScript, Babel and Testing Library, which it never used) and it still starts with `cd backend && npm ci && npm start`.
 
 ## Stack
 
